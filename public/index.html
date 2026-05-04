@@ -1,90 +1,209 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>航图穿台效果</title>
-  <link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
+  <link rel='stylesheet' href='https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css' />
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; font-family: 'Arial', sans-serif; }
-    #map { width: 100%; height: 100%; }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      font-family: 'Arial', sans-serif;
+      overflow: hidden;
+      background: #02060f;
+    }
+
+    #bg-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+    }
+
+    #map {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: transparent;
+    }
 
     #controls {
       position: absolute;
       top: 12px;
       left: 12px;
-      background: rgba(255,255,255,0.95);
-      border-radius: 8px;
+      background: rgba(5, 12, 30, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(80, 130, 255, 0.28);
+      border-radius: 10px;
       padding: 12px 16px;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+      box-shadow: 0 4px 28px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.03);
       z-index: 10;
       min-width: 220px;
     }
+
     #controls h3 {
       font-size: 13px;
       font-weight: 700;
-      color: #1a1a2e;
+      color: #c8deff;
       margin-bottom: 10px;
-      border-bottom: 1px solid #eee;
+      border-bottom: 1px solid rgba(80, 130, 255, 0.25);
       padding-bottom: 6px;
     }
+
     .ctrl-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       margin-bottom: 8px;
       font-size: 12px;
-      color: #333;
+      color: #90b0e0;
     }
-    .ctrl-row input[type=range] { width: 100px; }
-    .ctrl-row input[type=checkbox] { cursor: pointer; }
-    .ctrl-row label { cursor: pointer; }
+
+    .ctrl-row input[type=range] {
+      width: 100px;
+      accent-color: #5090ff;
+    }
+
+    .ctrl-row input[type=checkbox] {
+      cursor: pointer;
+      accent-color: #5090ff;
+    }
+
+    .ctrl-row label {
+      cursor: pointer;
+    }
+
     #status {
       font-size: 11px;
-      color: #666;
+      color: #5878a0;
       margin-top: 8px;
-      border-top: 1px solid #eee;
+      border-top: 1px solid rgba(80, 130, 255, 0.2);
       padding-top: 6px;
+    }
+
+    #reloadBtn {
+      width: 100%;
+      padding: 6px;
+      margin-top: 6px;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid rgba(80, 130, 255, 0.3);
+      background: rgba(25, 55, 130, 0.45);
+      color: #90c0ff;
+      font-size: 12px;
+      transition: all 0.2s;
+    }
+
+    #reloadBtn:hover {
+      background: rgba(45, 85, 200, 0.6);
+      border-color: rgba(100, 160, 255, 0.55);
+      color: #c0d8ff;
     }
 
     #legend {
       position: absolute;
       bottom: 32px;
       left: 12px;
-      background: rgba(255,255,255,0.95);
-      border-radius: 8px;
+      background: rgba(5, 12, 30, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(80, 130, 255, 0.28);
+      border-radius: 10px;
       padding: 10px 14px;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+      box-shadow: 0 4px 28px rgba(0, 0, 0, 0.65);
       z-index: 10;
       font-size: 11px;
     }
-    #legend h4 { font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #1a1a2e; }
+
+    #legend h4 {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #c8deff;
+    }
+
     .legend-item {
       display: flex;
       align-items: center;
       gap: 8px;
       margin-bottom: 4px;
-      color: #444;
+      color: #80a8d8;
     }
+
     .legend-dot {
-      width: 12px; height: 12px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
       border: 2px solid;
       flex-shrink: 0;
     }
+
     .legend-line {
-      width: 24px; height: 2px;
+      width: 24px;
+      height: 2px;
       flex-shrink: 0;
     }
+
     .legend-dash {
-      width: 24px; height: 0;
+      width: 24px;
+      height: 0;
       border-top: 2px dashed #E24B4A;
       flex-shrink: 0;
     }
+
+    #toggle3d {
+      position: absolute;
+      top: 112px;
+      right: 10px;
+      z-index: 10;
+      padding: 7px 13px;
+      background: rgba(5, 12, 30, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(80, 130, 255, 0.35);
+      border-radius: 6px;
+      color: #7eb8ff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: all 0.25s ease;
+      box-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+    }
+
+    #toggle3d:hover {
+      background: rgba(20, 52, 128, 0.9);
+      border-color: rgba(100, 160, 255, 0.6);
+      color: #c0dcff;
+    }
+
+    #toggle3d.is3d {
+      background: rgba(28, 68, 175, 0.85);
+      border-color: rgba(120, 180, 255, 0.65);
+      color: #fff;
+      box-shadow: 0 0 22px rgba(80, 140, 255, 0.35), 0 2px 14px rgba(0, 0, 0, 0.55);
+    }
   </style>
 </head>
+
 <body>
+  <canvas id="bg-canvas"></canvas>
   <div id="map"></div>
 
   <div id="controls">
@@ -111,28 +230,26 @@
       <label for="showPulse">脉冲动画</label>
       <input type="checkbox" id="showPulse" checked />
     </div>
-    <button id="reloadBtn" style="width:100%;padding:5px;margin-top:6px;cursor:pointer;border-radius:4px;border:1px solid #ccc;background:#f0f4ff;font-size:12px;">
-      重新加载数据
-    </button>
+    <button id="reloadBtn">重新加载数据</button>
     <div id="status">加载中…</div>
   </div>
 
   <div id="legend">
     <h4>图例</h4>
     <div class="legend-item">
-      <div class="legend-line" style="background:#185FA5;height:2px;"></div>
+      <div class="legend-line" style="background:#4a9eff;height:2px;"></div>
       高空航路
     </div>
     <div class="legend-item">
-      <div class="legend-line" style="background:#BA7517;height:2px;"></div>
+      <div class="legend-line" style="background:#ffaa33;height:2px;"></div>
       低空航路
     </div>
     <div class="legend-item">
-      <div class="legend-dot" style="border-color:#378ADD;background:rgba(55,138,221,0.15)"></div>
+      <div class="legend-dot" style="border-color:#5aafff;background:rgba(55,138,221,0.2)"></div>
       VOR 精确过台
     </div>
     <div class="legend-item">
-      <div class="legend-dot" style="border-color:#888;background:rgba(128,128,128,0.1)"></div>
+      <div class="legend-dot" style="border-color:#9090a8;background:rgba(128,128,128,0.1)"></div>
       VOR / NDB 近台
     </div>
     <div class="legend-item">
@@ -141,7 +258,11 @@
     </div>
   </div>
 
-  <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+  <button id="toggle3d">切换 3D</button>
+
+  <script src='https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js'></script>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script src="app.js"></script>
 </body>
+
 </html>
